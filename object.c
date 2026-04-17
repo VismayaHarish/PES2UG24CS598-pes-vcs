@@ -193,7 +193,75 @@ return 0;
 // The caller is responsible for calling free(*data_out).
 // Returns 0 on success, -1 on error (file not found, corrupt, etc.).
 int object_read(const ObjectID *id, ObjectType *type_out, void **data_out, size_t *len_out) {
-    // TODO: Implement
+    char path[512];
+object_path(id, path, sizeof(path));
+
+FILE *f = fopen(path, "rb");
+if (!f) return -1;
+
+fseek(f, 0, SEEK_END);
+long file_size = ftell(f);
+fseek(f, 0, SEEK_SET);
+
+if (file_size <= 0) {
+    fclose(f);
+    return -1;
+}
+
+uint8_t *raw = malloc(file_size);
+if (!raw) {
+    fclose(f);
+    return -1;
+}
+
+if (fread(raw, 1, file_size, f) != (size_t)file_size) {
+    free(raw);
+    fclose(f);
+    return -1;
+}
+fclose(f);
+
+// find header separator
+uint8_t *null_pos = memchr(raw, '\0', file_size);
+if (!null_pos) {
+    free(raw);
+    return -1;
+}
+
+// verify integrity
+ObjectID computed;
+compute_hash(raw, file_size, &computed);
+if (memcmp(computed.hash, id->hash, HASH_SIZE) != 0) {
+    free(raw);
+    return -1;
+}
+
+// determine type
+if      (strncmp((char *)raw, "blob ", 5) == 0) *type_out = OBJ_BLOB;
+else if (strncmp((char *)raw, "tree ", 5) == 0) *type_out = OBJ_TREE;
+else if (strncmp((char *)raw, "commit ", 7) == 0) *type_out = OBJ_COMMIT;
+else {
+    free(raw);
+    return -1;
+}
+
+// extract data
+uint8_t *data_start = null_pos + 1;
+size_t data_len = file_size - (data_start - raw);
+
+*data_out = malloc(data_len + 1);
+if (!*data_out) {
+    free(raw);
+    return -1;
+}
+
+memcpy(*data_out, data_start, data_len);
+((uint8_t *)*data_out)[data_len] = '\0';
+
+*len_out = data_len;
+
+free(raw);
+return 0;
     (void)id; (void)type_out; (void)data_out; (void)len_out;
     return -1;
 }
