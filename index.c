@@ -135,8 +135,11 @@ int index_status(const Index *index) {
 //
 // Returns 0 on success, -1 on error.
 int index_load(Index *index) {
-    // TODO: Implement index loading
-    // (See Lab Appendix for logical steps)
+    index->count = 0;
+    FILE *f = fopen(INDEX_FILE,"r");
+    if (!f) {
+        return 0;
+    }
     (void)index;
     return -1;
 }
