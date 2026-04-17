@@ -25,6 +25,7 @@
 
 // ─── PROVIDED ───────────────────────────────────────────────────────────────
 static int write_tree_level(IndexEntry **entries, int count, const char *prefix, ObjectID *id_out);
+int object_write(ObjectType type, const void *data, size_t len, ObjectID *id_out);
 // Determine the object mode for a filesystem path.
 uint32_t get_file_mode(const char *path) {
     struct stat st;
@@ -140,8 +141,7 @@ for (int i = 0; i < index.count; i++) {
     ptrs[i] = &index.entries[i];
 }
 return write_tree_level(ptrs, index.count, "", id_out);
-    (void)id_out;
-    return -1;
+    
 }
 static int write_tree_level(IndexEntry **entries, int count, const char *prefix, ObjectID *id_out) {
     Tree tree;
