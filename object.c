@@ -133,6 +133,41 @@ object_path(id_out, final_path, sizeof(final_path));
 
 char tmp_path[520];
 snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", final_path);
+// Write to temp file
+int fd = open(tmp_path, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+if (fd < 0) {
+    free(full);
+    return -1;
+}
+
+ssize_t written = write(fd, full, full_len);
+if (written < 0 || (size_t)written != full_len) {
+    close(fd);
+    unlink(tmp_path);
+    free(full);
+    return -1;
+}
+
+// Flush to disk
+fsync(fd);
+close(fd);
+
+// Atomic rename
+if (rename(tmp_path, final_path) != 0) {
+    unlink(tmp_path);
+    free(full);
+    return -1;
+}
+
+// fsync directory
+int dir_fd = open(shard_dir, O_RDONLY);
+if (dir_fd >= 0) {
+    fsync(dir_fd);
+    close(dir_fd);
+}
+
+free(full);
+return 0;
 }
 
 // Read an object from the store.
