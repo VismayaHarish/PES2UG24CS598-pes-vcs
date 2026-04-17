@@ -195,7 +195,10 @@ int head_update(const ObjectID *new_commit) {
 // Returns 0 on success, -1 on error.
 int commit_create(const char *message, ObjectID *id_out) {
     ObjectID tree_id;
-    if (tree_from_index(&tree_id) != 0) return -1;
+    if (tree_from_index(&tree_id) != 0) {
+        printf("DEBUG: tree_from_index failed\n");
+        return -1;
+    }
 
     char tree_hex[HASH_HEX_SIZE + 1];
     hash_to_hex(&tree_id, tree_hex);
@@ -203,8 +206,10 @@ int commit_create(const char *message, ObjectID *id_out) {
     char parent_hex[HASH_HEX_SIZE + 1] = "";
     ObjectID parent_id;
 
-    if (ref_resolve("HEAD", &parent_id) == 0) {
-        hash_to_hex(&parent_id, parent_hex);
+    if (head_resolve(&parent_id) == 0){  
+      hash_to_hex(&parent_id, parent_hex);
+    } else {
+        printf("DEBUG: ref_resolve failed (ok if first commit)\n");
     }
 
     time_t now = time(NULL);
@@ -222,9 +227,15 @@ int commit_create(const char *message, ObjectID *id_out) {
             tree_hex, pes_author(), now, message);
     }
 
-    if (object_write(OBJ_COMMIT, buffer, len, id_out) != 0) return -1;
+    if (object_write(OBJ_COMMIT, buffer, len, id_out) != 0) {
+        printf("DEBUG: object_write failed\n");
+        return -1;
+    }
 
-    if (ref_update("HEAD", id_out) != 0) return -1;
+    if (head_update(id_out) != 0){
+        printf("DEBUG: ref_update failed\n");
+        return -1;
+    }
 
     return 0;
 }
