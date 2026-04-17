@@ -174,7 +174,7 @@ int index_load(Index *index) {
 //   - hash_to_hex                      : converting ObjectID for text output
 //   - fflush, fileno, fsync, fclose    : flushing userspace buffers and syncing to disk
 //   - rename                           : atomically moving the temp file over the old indexint index_save(Index *index) {
-int index_save(Index *index) {
+int index_save(const Index *index) {
     FILE *f = fopen(INDEX_FILE, "w");
     if (!f) return -1;
 
