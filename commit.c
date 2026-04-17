@@ -193,9 +193,38 @@ int head_update(const ObjectID *new_commit) {
 //   - head_update       : moves the branch pointer to your new commit
 //
 // Returns 0 on success, -1 on error.
-int commit_create(const char *message, ObjectID *commit_id_out) {
-    // TODO: Implement commit creation
-    // (See Lab Appendix for logical steps)
-    (void)message; (void)commit_id_out;
-    return -1;
+int commit_create(const char *message, ObjectID *id_out) {
+    ObjectID tree_id;
+    if (tree_from_index(&tree_id) != 0) return -1;
+
+    char tree_hex[HASH_HEX_SIZE + 1];
+    hash_to_hex(&tree_id, tree_hex);
+
+    char parent_hex[HASH_HEX_SIZE + 1] = "";
+    ObjectID parent_id;
+
+    if (ref_resolve("HEAD", &parent_id) == 0) {
+        hash_to_hex(&parent_id, parent_hex);
+    }
+
+    time_t now = time(NULL);
+
+    char buffer[2048];
+    int len;
+
+    if (strlen(parent_hex) > 0) {
+        len = snprintf(buffer, sizeof(buffer),
+            "tree %s\nparent %s\nauthor %s\ntimestamp %ld\n\n%s\n",
+            tree_hex, parent_hex, pes_author(), now, message);
+    } else {
+        len = snprintf(buffer, sizeof(buffer),
+            "tree %s\nauthor %s\ntimestamp %ld\n\n%s\n",
+            tree_hex, pes_author(), now, message);
+    }
+
+    if (object_write(OBJ_COMMIT, buffer, len, id_out) != 0) return -1;
+
+    if (ref_update("HEAD", id_out) != 0) return -1;
+
+    return 0;
 }
