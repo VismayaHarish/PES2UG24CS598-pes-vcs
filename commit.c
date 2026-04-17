@@ -204,11 +204,16 @@ int commit_create(const char *message, ObjectID *id_out) {
     hash_to_hex(&tree_id, tree_hex);
 
     char parent_hex[HASH_HEX_SIZE + 1] = "";
-    ObjectID parent_id;
+char parent_hex[HASH_HEX_SIZE + 1] = "";
 
-    if (head_resolve(&parent_id) == 0){  
-      hash_to_hex(&parent_id, parent_hex);
-    } else {
+FILE *f = fopen(".pes/HEAD", "r");
+if (f) {
+    if (fgets(parent_hex, sizeof(parent_hex), f)) {
+        parent_hex[strcspn(parent_hex, "\n")] = 0;
+    }
+    fclose(f);
+}     
+ else {
         printf("DEBUG: ref_resolve failed (ok if first commit)\n");
     }
 
@@ -228,14 +233,19 @@ int commit_create(const char *message, ObjectID *id_out) {
     }
 
     if (object_write(OBJ_COMMIT, buffer, len, id_out) != 0) {
-        printf("DEBUG: object_write failed\n");
-        return -1;
-    }
+    printf("DEBUG: object_write failed\n");
+    return -1;
+}
 
-    if (head_update(id_out) != 0){
-        printf("DEBUG: ref_update failed\n");
-        return -1;
-    }
+// 👉 WRITE TO HEAD
+FILE *f2 = fopen(".pes/HEAD", "w");
+if (!f2) return -1;
 
-    return 0;
+char commit_hex[HASH_HEX_SIZE + 1];
+hash_to_hex(id_out, commit_hex);
+
+fprintf(f2, "%s\n", commit_hex);
+fclose(f2);
+
+return 0;
 }
