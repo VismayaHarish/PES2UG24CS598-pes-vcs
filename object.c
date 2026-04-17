@@ -111,8 +111,7 @@ memcpy(full, header, header_len);
 memcpy(full + header_len, data, len);
 
 compute_hash(full, full_len, id_out);
-    (void)type; (void)data; (void)len; (void)id_out;
-    return -1;
+   
 // Deduplication check
 if (object_exists(id_out)) {
     free(full);
@@ -125,7 +124,7 @@ hash_to_hex(id_out, hex);
 
 char shard_dir[256];
 snprintf(shard_dir, sizeof(shard_dir), "%s/%.2s", OBJECTS_DIR, hex);
-
+mkdir(OBJECTS_DIR, 0755);
 mkdir(shard_dir, 0755);
 
 char final_path[512];
