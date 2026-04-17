@@ -143,3 +143,51 @@ return write_tree_level(ptrs, index.count, "", id_out);
     (void)id_out;
     return -1;
 }
+static int write_tree_level(IndexEntry **entries, int count, const char *prefix, ObjectID *id_out) {
+    Tree tree;
+    tree.count = 0;
+
+    int i = 0;
+    while (i < count) {
+        const char *rel = entries[i]->path + strlen(prefix);
+        const char *slash = strchr(rel, '/');
+
+        if (!slash) {
+            TreeEntry *te = &tree.entries[tree.count++];
+            te->mode = entries[i]->mode;
+            te->hash = entries[i]->hash;
+            snprintf(te->name, sizeof(te->name), "%s", rel);
+            i++;
+        } else {
+            size_t dir_len = slash - rel;
+            char dir_name[256];
+            memcpy(dir_name, rel, dir_len);
+            dir_name[dir_len] = '\0';
+
+            char sub_prefix[512];
+            snprintf(sub_prefix, sizeof(sub_prefix), "%s%s/", prefix, dir_name);
+
+            int j = i;
+            while (j < count && strncmp(entries[j]->path + strlen(prefix), rel, dir_len + 1) == 0) {
+                j++;
+            }
+
+            ObjectID sub_tree_id;
+            if (write_tree_level(entries + i, j - i, sub_prefix, &sub_tree_id) != 0) return -1;
+
+            TreeEntry *te = &tree.entries[tree.count++];
+            te->mode = 0040000;
+            te->hash = sub_tree_id;
+            snprintf(te->name, sizeof(te->name), "%s", dir_name);
+
+            i = j;
+        }
+    }
+
+    void *data;
+    size_t len;
+    if (tree_serialize(&tree, &data, &len) != 0) return -1;
+    int rc = object_write(OBJ_TREE, data, len, id_out);
+    free(data);
+    return rc;
+}
