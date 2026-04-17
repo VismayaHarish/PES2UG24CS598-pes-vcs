@@ -25,7 +25,7 @@
 #include <dirent.h>
 
 // ─── PROVIDED ────────────────────────────────────────────────────────────────
-
+int object_write(ObjectType type, const void *data, size_t len, ObjectID *id_out);
 // Find an index entry by path (linear scan).
 IndexEntry* index_find(Index *index, const char *path) {
     for (int i = 0; i < index->count; i++) {
@@ -174,7 +174,7 @@ int index_load(Index *index) {
 //   - hash_to_hex                      : converting ObjectID for text output
 //   - fflush, fileno, fsync, fclose    : flushing userspace buffers and syncing to disk
 //   - rename                           : atomically moving the temp file over the old indexint index_save(Index *index) {
-int index_save(Index *index0 {      
+int index_save(Index *index) {
     FILE *f = fopen(INDEX_FILE, "w");
     if (!f) return -1;
 
@@ -196,7 +196,6 @@ int index_save(Index *index0 {
     fclose(f);
     return 0;
 }
-
 // Stage a file for the next commit.
 //
 // HINTS - Useful functions and syscalls:
