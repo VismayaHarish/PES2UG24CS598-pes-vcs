@@ -173,12 +173,28 @@ int index_load(Index *index) {
 //   - fopen (with "w"), fprintf        : writing to the temporary file
 //   - hash_to_hex                      : converting ObjectID for text output
 //   - fflush, fileno, fsync, fclose    : flushing userspace buffers and syncing to disk
-//   - rename                           : atomically moving the temp file over the old index
-int index_save(const Index *index) {
-    // TODO: Implement atomic index saving
-    // (See Lab Appendix for logical steps)
-    (void)index;
-    return -1;
+//   - rename                           : atomically moving the temp file over the old indexint index_save(Index *index) {
+int index_save(Index *index0 {      
+    FILE *f = fopen(INDEX_FILE, "w");
+    if (!f) return -1;
+
+    char hex[HASH_HEX_SIZE + 1];
+
+    for (int i = 0; i < index->count; i++) {
+        IndexEntry *e = &index->entries[i];
+
+        hash_to_hex(&e->hash, hex);
+
+        fprintf(f, "%o %s %llu %u %s\n",
+                e->mode,
+                hex,
+                (unsigned long long)e->mtime_sec,
+                e->size,
+                e->path);
+    }
+
+    fclose(f);
+    return 0;
 }
 
 // Stage a file for the next commit.
