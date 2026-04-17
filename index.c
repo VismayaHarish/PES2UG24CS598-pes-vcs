@@ -181,7 +181,7 @@ int index_save(const Index *index) {
     char hex[HASH_HEX_SIZE + 1];
 
     for (int i = 0; i < index->count; i++) {
-        IndexEntry *e = &index->entries[i];
+        const IndexEntry *e = &index->entries[i];
 
         hash_to_hex(&e->hash, hex);
 
